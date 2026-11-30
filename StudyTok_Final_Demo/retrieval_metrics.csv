@@ -1,0 +1,8 @@
+Query ID,Query,Relevant in top 10,Precision@5,Precision@10,Pool-based AP@10
+Q01,exam stress,3,0.4,0.3,0.625
+Q02,study timer,10,1.0,1.0,1.0
+Q03,aesthetic desk,5,0.4,0.5,0.6444444444444445
+Q04,academic pressure,6,0.8,0.6,0.825925925925926
+Q05,library study,8,0.8,0.8,0.8388888888888889
+Q06,grades motivation,8,0.8,0.8,0.8552579365079365
+Mean,All six queries,40,0.7000000000000001,0.6666666666666666,0.7982528659611993
