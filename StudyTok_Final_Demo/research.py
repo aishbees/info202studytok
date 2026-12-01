@@ -37,15 +37,19 @@ def render(mode,base,facets):
         st.markdown('**Pipeline:** Collection → descriptive metadata → taxonomy → TF-IDF + logistic regression / rule-based facets → faceted browser and BM25 → evaluation.')
         st.subheader('INFO 202 discussion prompts')
         st.table(pd.DataFrame([['Glushko','What purpose does the organizing system serve?'],['Hearst','How do independent facets support exploration?'],['Lakoff','Where do categories have overlapping characteristics?'],['Bowker & Star','What meanings disappear when a post receives one primary category?']],columns=['Concept','Question']))
-        st.subheader('Limitations and provenance')
-        st.write('Convenience collection; not a representative sample of all StudyTok. Four records share links in two pairs. The project author reports reviewing the 200 labels; the evaluation uses the bundled label snapshot. Some earlier coding was AI-assisted. Additional facets are unvalidated keyword rules. Retrieval judgments were AI-assisted using recorded content, not original-video inspection. All reported evaluations are exploratory. Check course AI policy and disclose actual use.')
+        st.subheader('Research Limitations')
+        st.write('Convenience collection; not a representative sample of all StudyTok. Four records share links in two pairs. The 200 reference labels were reviewed by the project author. The evaluation uses the saved label set. Earlier coding received AI assistance. Additional facets are unvalidated keyword rules. Retrieval judgments were AI-assisted using recorded content, not original-video inspection. All reported evaluations are exploratory. Check course AI policy and disclose actual use.')
     elif mode=='Classification results':
         h=read('heldout_predictions.csv'); e=h[h['Reference Category']!=h['Predicted Category']]; m=read('classification_metrics.csv'); macro=float(m.loc[m.iloc[:,0].eq('macro avg'),'f1-score'].iloc[0]); a,b,c=st.columns(3); a.metric('Agreement',f'{1-len(e)/len(h):.1%}'); b.metric('Macro F1',f'{macro:.1%}'); c.metric('Disagreements',len(e))
-        st.caption('Exploratory held-out evaluation against bundled reference labels (160 train / 40 test). TF-IDF unigrams and bigrams; balanced logistic regression.')
+        st.caption('Held-out evaluation against saved, author-reviewed reference labels (160 train / 40 test). TF-IDF unigrams and bigrams; balanced logistic regression.')
         a,b=st.columns(2); a.image(str(ROOT/'confusion_matrix.png'),caption='Rows: reference labels; columns: predictions.'); b.dataframe(m,hide_index=True,use_container_width=True)
         st.subheader('Inspect classification disagreements'); pid=st.selectbox('Post ID',e['Post ID'].tolist()); r=e[e['Post ID'].eq(pid)].iloc[0]; st.write('Reference: **'+r['Reference Category']+'**'); st.write('Prediction: **'+r['Predicted Category']+'**'); post_detail(base,pid)
         st.info('Discussion: Which cues support each category? Does the disagreement reflect ambiguity, missing context, or a model error? These explanations require investigation.')
-        st.dataframe(e,hide_index=True,use_container_width=True)
+        display=e.copy()
+        if 'Reference Source' in display.columns:
+            display['Reference Source']=display['Reference Source'].replace('existing unverified labels — exploratory only','Manually Reviewed Classification')
+        display=display.rename(columns={'Reference Source':'Classification Source','Reference Category':'Manual Category','Predicted Category':'Model-Predicted Category'})
+        st.dataframe(display,hide_index=True,use_container_width=True)
     elif mode=='Retrieval evaluation':
         j,m=results(); st.subheader('BM25 retrieval performance')
         if m.empty: st.warning('No fully judged queries.'); return

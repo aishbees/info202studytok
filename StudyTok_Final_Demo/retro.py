@@ -37,7 +37,8 @@ def style():
     .retro-status span {float:right;color:#444;}
     .retro-note {background:#f4f3ef;border:1px solid #aaa79f;border-left:3px solid #000080;padding:9px 12px;margin:4px 0 8px;font:13px/1.48 Tahoma,Arial,sans-serif;color:#111;}
     .stApp [data-testid="stVerticalBlock"] {gap:0.65rem;}
-    .stApp h1,.stApp h2,.stApp h3 {margin:0!important;padding-top:5px!important;padding-bottom:4px!important;}
+    .stApp h1,.stApp h2,.stApp h3 {margin:16px 0 10px!important;padding-top:5px!important;padding-bottom:10px!important;}
+    .stApp h1 {margin-top:5px!important;}
     .stApp [data-testid="stMetricLabel"] p,.stApp label p,.stApp button p {font-size:12px!important;line-height:1.35!important;}
     .stApp table {font-size:12px!important;line-height:1.4!important;}
     .stApp table th,.stApp table td {padding:6px 8px!important;}
