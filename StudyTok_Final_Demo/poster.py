@@ -8,7 +8,7 @@ def render_poster(base, facets):
     st.title('Beyond the Hashtag')
     st.caption('Organizing the culture of studying on TikTok | INFO 202 research presentation')
     note('<b>Research question:</b> How can a faceted organizing system support discovery of StudyTok beyond hashtags, and what do the differences between human-reviewed labels and machine predictions reveal about the categories themselves?')
-    a,b,c,d=st.columns(4); a.metric('Collected records',len(base)); b.metric('Reference labels',base['Axial Category'].ne('').sum()); c.metric('New predictions',len(pred)); d.metric('Test agreement',f'{h.Match.mean():.1%}')
+    a,b,c,d=st.columns(4); a.metric('Collected records',len(base)); b.metric('Manually classified',base['Axial Category'].ne('').sum()); c.metric('New predictions',len(pred)); d.metric('Test agreement',f'{h.Match.mean():.1%}')
     st.header('01. Why organize StudyTok differently?')
     st.write('The same hashtag can describe a beautiful study desk, a long study session or a message about fear of failure. Hashtags group these resources together without consistently distinguishing what they communicate. This project creates an alternative way to explore the representation of academic work, rather than measuring how effectively students actually learn.')
     st.write('The collection contains 307 records gathered through StudyTok, StudyWithMe, Productivity, StudyMotivation and StudentLife. The recorded overlay text, captions, hashtags and visual descriptions capture different aspects of the videos. Grounded coding groups recurring observations into focused codes and broader axial categories.')

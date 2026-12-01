@@ -30,7 +30,7 @@ def render(mode,base,facets):
         st.subheader('Beyond the hashtag')
         st.markdown('**Research question:** How can a faceted organizing system support exploration of StudyTok beyond hashtags, and what distinctions become visible or obscured?')
         st.write('This collection records TikTok overlay text, captions and hashtags, and short visual descriptions. It explores academic aesthetics, displayed productivity and motivational messaging.')
-        a,b,c=st.columns(3); a.metric('Records',len(base)); b.metric('Existing axial labels',base['Axial Category'].ne('').sum()); c.metric('Predicted axial labels',base['Browser Label Source'].eq('model').sum())
+        a,b,c=st.columns(3); a.metric('Records',len(base)); b.metric('Manually classified',base['Axial Category'].ne('').sum()); c.metric('Model-predicted',base['Browser Label Source'].eq('model').sum())
         st.subheader('Organization and methods')
         for cat in CATS: st.markdown('**'+cat+'**')
         st.write('Four additional facets: '+', '.join(x.replace(' (rule-based)','') for x in facets)+'. The rules detect descriptive cues; multiple matches or missing cues frequently yield residual values.')

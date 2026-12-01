@@ -5,10 +5,10 @@ import streamlit as st
 from search import BM25, FIELDS
 from research import render
 from poster import render_poster
-from retro import style, titlebar, chart
+from retro import style, titlebar, chart, folder_panel, display_source
 FACETS = ["Visual Focus (rule-based)", "Academic Message (rule-based)", "Productivity Signals (rule-based)", "Content Presentation (rule-based)"]
 ROOT=Path(__file__).resolve().parent
-st.set_page_config(page_title='StudyTok Explorer',layout='wide')
+st.set_page_config(page_title='StudyTok Explorer',layout='wide',initial_sidebar_state='expanded')
 style()
 @st.cache_data
 def load():
@@ -25,10 +25,11 @@ MENU=dict(zip(MODES,['File · Overview','Project','Browse','Search','Collection'
 if 'mode' not in st.session_state or st.session_state.mode not in MODES:
     st.session_state.mode=MODES[0]
 mode=st.session_state.mode
+folder_panel(MODES,mode)
 with st.container(key='frontpage_menu'):
     menu_cols=st.columns([1.6,1,1,1,1.2,1.05,1.05,1.05,.7],gap='small')
     for col,target in zip(menu_cols,MODES):
-        col.button(dict(zip(MODES,['▣ Overview','▤ Project','▦ Browse','⌕ Search','▥ Collection','▧ Classify','▨ Evaluate','⇄ Compare','? Help']))[target],key='menu_'+target,type='primary' if target==mode else 'secondary',use_container_width=True,on_click=lambda t=target:st.session_state.update(mode=t))
+        col.button(dict(zip(MODES,['Overview','Project','Browse','Search','Collection','Classify','Evaluate','Compare','Help']))[target],key='menu_'+target,type='primary' if target==mode else 'secondary',use_container_width=True,on_click=lambda t=target:st.session_state.update(mode=t))
 st.html('<div class="retro-status"><b>View:</b> &nbsp; '+mode+' <span>307 records</span></div>')
 filters={}; tags=[]
 if mode in ['Browse','BM25 search','Collection insights']:
@@ -40,12 +41,12 @@ if mode in ['Browse','BM25 search','Collection insights']:
     st.caption('OR within a facet · AND across facets')
     filters={}
     st.caption('Filters apply to Browse, BM25 search and Collection insights only.')
-    for col,label in [('Browser Category','Primary purpose'),('Post medium','Post medium'),('Browser Label Source','Category provenance')]:
-        counts=df[col].value_counts(); filters[col]=st.multiselect(label,sorted(counts.index),format_func=lambda x,c=counts:f'{x} ({c[x]})',key='filter_'+col)
+    for col,label in [('Browser Category','Primary purpose'),('Post medium','Post medium'),('Browser Label Source','Classification Method')]:
+        counts=df[col].value_counts(); filters[col]=st.multiselect(label,sorted(counts.index),format_func=lambda x,c=counts,col=col:f'{display_source(x) if col == "Browser Label Source" else x} ({c[x]})',key='filter_'+col)
     tags=st.multiselect('Hashtags',sorted({t for row in df.Hashtags for t in row}),key='filter_tags')
     with st.expander('Research facets · exploratory rules'):
         for col in FACETS:
-            df[col]=df[col].replace('','Unreviewed'); counts=df[col].value_counts(); filters[col]=st.multiselect(col,sorted(counts.index),format_func=lambda x,c=counts:f'{x} ({c[x]})',key='filter_'+col)
+            df[col]=df[col].replace('','Unreviewed'); counts=df[col].value_counts(); filters[col]=st.multiselect(col,sorted(counts.index),format_func=lambda x,c=counts,col=col:f'{display_source(x) if col == "Browser Label Source" else x} ({c[x]})',key='filter_'+col)
         st.caption('Keyword-based exploratory labels; mixed and unclear are not validated categories.')
 if mode=='Presentation overview':
     render_poster(base,FACETS)
@@ -59,7 +60,7 @@ for col,sel in filters.items():
 if tags: view=view[view.Hashtags.map(lambda x:bool(set(x)&set(tags)))]
 if mode=='Collection insights':
     st.subheader('Category distributions'); st.caption(f'{len(view)} matching posts; counts describe this collection, not all of TikTok.')
-    chart('Primary purpose',view['Browser Category'].value_counts()); st.dataframe(pd.crosstab(view['Browser Category'],view['Browser Label Source']))
+    chart('Primary purpose',view['Browser Category'].value_counts()); st.dataframe(pd.crosstab(view['Browser Category'],view['Browser Label Source'].map(display_source)))
     st.caption('Gray bars identify residual labels, not evidence of absence.')
     for i in range(0,len(FACETS),2):
         columns=st.columns(2)
@@ -90,7 +91,7 @@ for i,(_,r) in enumerate(view.iloc[(page-1)*12:page*12].iterrows()):
         st.write(r['Video Text'] or 'No recorded overlay text')
         st.caption(r['Caption / Hashtags'] or 'No recorded caption')
         st.write(r['Short Visual Description'])
-        st.caption('Category source: '+r['Browser Label Source'])
+        st.caption('Classification method: '+display_source(r['Browser Label Source']))
         if r['Duplicate link flag']: st.caption(r['Duplicate link flag'])
         if r['Prediction Confidence']: st.caption(f"Model probability: {float(r['Prediction Confidence']):.1%} (uncalibrated)")
         if query.strip(): st.caption(f"BM25 score: {r['BM25 score']:.2f}")
@@ -98,5 +99,5 @@ for i,(_,r) in enumerate(view.iloc[(page-1)*12:page*12].iterrows()):
             for col in FACETS: st.write(f'{col}: {r[col]}')
         if r['TikTok Link'].startswith(('https://www.tiktok.com/','https://tiktok.com/','https://vm.tiktok.com/')): st.link_button('Open original post',r['TikTok Link'])
         else: st.caption('Original link unavailable')
-st.download_button('Export matching posts',view.drop(columns=['Hashtags','Search text']).to_csv(index=False),'studytok_results.csv','text/csv')
+st.download_button('Export matching posts',view.drop(columns=['Hashtags','Search text']).assign(**{'Browser Label Source':view['Browser Label Source'].map(display_source)}).to_csv(index=False),'studytok_results.csv','text/csv')
 st.caption('The project author reports reviewing reference labels; evaluation uses the bundled label snapshot. Rule-based facets and model predictions are exploratory, not ground truth. Search indexes descriptive text only. Four records have duplicate links requiring review.')
