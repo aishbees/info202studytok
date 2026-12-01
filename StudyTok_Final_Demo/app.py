@@ -5,10 +5,11 @@ import streamlit as st
 from search import BM25, FIELDS
 from research import render
 from poster import render_poster
+from retro import style, titlebar
 FACETS = ["Visual Focus (rule-based)", "Academic Message (rule-based)", "Productivity Signals (rule-based)", "Content Presentation (rule-based)"]
 ROOT=Path(__file__).resolve().parent
 st.set_page_config(page_title='StudyTok Explorer',layout='wide')
-st.markdown('''<style> .block-container{padding-top:2.5rem;max-width:1450px} h1{font-family:Georgia,serif;font-size:3rem!important} [data-testid="stMetricValue"]{font-family:Georgia,serif} [data-testid="stVerticalBlockBorderWrapper"]{border-radius:12px} </style>''',unsafe_allow_html=True)
+style()
 @st.cache_data
 def load():
     d=pd.read_csv(ROOT/'studytok_classified.csv',dtype=str).fillna('')
@@ -18,17 +19,19 @@ def load():
     d['Post medium']=d['TikTok Link'].map(lambda s:'Photo post' if '/photo/' in s else 'Video' if '/video/' in s else 'Unknown')
     return d
 base=load(); df=base.copy()
-st.title('StudyTok / Explorer')
-st.caption('BEYOND THE HASHTAG  ·  An information organization research prototype')
-a,b,c=st.columns(3); a.metric('Collection',len(df)); b.metric('Existing labels',int(df['Axial Category'].ne('').sum())); c.metric('Model predictions',int(df['Browser Label Source'].eq('model').sum()))
-with st.sidebar:
-    st.header('Explore the collection')
+titlebar()
+MODES=['Presentation overview','About the project','Browse','BM25 search','Collection insights','Classification results','Retrieval evaluation','Browsing vs. searching','Evaluation guide']
+MENU=dict(zip(MODES,['File · Overview','Project','Browse','Search','Collection','Classify','Evaluate','Compare','Help']))
+mode=st.radio('Discovery mode',MODES,format_func=lambda x:MENU[x],horizontal=True,key='mode',label_visibility='collapsed')
+st.markdown('<div class="retro-status">StudyTok Explorer / '+mode+' &nbsp; | &nbsp; 307 records</div>',unsafe_allow_html=True)
+filters={}; tags=[]
+if mode in ['Browse','BM25 search','Collection insights']:
+  with st.expander('Filters — open to narrow the collection',expanded=mode=='Browse'):
     if st.button('Reset all filters'):
         for k in list(st.session_state):
             if k.startswith(('filter_','query','page_')): del st.session_state[k]
         st.rerun()
     st.caption('OR within a facet · AND across facets')
-    mode=st.radio('Discovery mode',['Presentation overview','About the project','Browse','BM25 search','Collection insights','Classification results','Retrieval evaluation','Browsing vs. searching','Evaluation guide'],key='mode')
     filters={}
     st.caption('Filters apply to Browse, BM25 search and Collection insights only.')
     for col,label in [('Browser Category','Primary purpose'),('Post medium','Post medium'),('Browser Label Source','Category provenance')]:
@@ -70,9 +73,9 @@ import hashlib
 key=hashlib.sha1(('|'.join(view['Post ID'])+query).encode()).hexdigest()[:12]
 page=st.number_input('Page',1,(len(view)+11)//12,1,key='page_'+key)
 st.caption(f'Showing {(page-1)*12+1}–{min(page*12,len(view))} of {len(view)}')
-cols=st.columns(3)
+cols=st.columns(2)
 for i,(_,r) in enumerate(view.iloc[(page-1)*12:page*12].iterrows()):
-    with cols[i%3].container(border=True):
+    with cols[i%2].container(border=True):
         st.caption(f"{r['Post ID']}  ·  {r['Post medium']}")
         st.markdown('**'+r['Browser Category']+'**')
         st.write(r['Video Text'] or 'No recorded overlay text')

@@ -1,73 +1,47 @@
-from pathlib import Path
 import pandas as pd
 import streamlit as st
 from research import CATS, SHORT, read, results
-ROOT=Path(__file__).resolve().parent
+from retro import note
 
 def render_poster(base, facets):
-    h=read('heldout_predictions.csv'); h['Match']=h['Reference Category'].eq(h['Predicted Category'])
-    pred=base[base['Browser Label Source'].eq('model')]
-    j,m=results()
-    st.markdown('''<div style="background:#e7ece2;color:#233e32;padding:24px 28px;border-radius:14px;border-left:6px solid #547960"><small>INFO 202 · RESEARCH DEMONSTRATION</small><h1 style="margin:8px 0;font-size:2.6rem!important">Beyond the hashtag</h1><p style="font-size:1.2rem;margin:0">Organizing the culture of studying on TikTok</p></div>''',unsafe_allow_html=True)
-    st.markdown('**Research question:** How can faceted classification reveal distinctions in StudyTok that hashtags alone do not capture?')
-    a,b,c,d=st.columns(4); a.metric('Collection',len(base)); b.metric('Reference labels',base['Axial Category'].ne('').sum()); c.metric('New model labels',len(pred)); d.metric('Held-out agreement',f"{h.Match.mean():.1%}")
-    st.header('01 · From observations to an organizing system')
-    st.write('The same hashtag can describe an aesthetic desk, evidence of hours worked, or a message urging students to study. The taxonomy separates these meanings.')
-    for col,cat,desc in zip(st.columns(3),CATS,['Aestheticizing academic work; displaying study labor.','Making productivity measurable; constructing the disciplined student.','Motivating through pressure and aspiration.']):
-        with col.container(border=True):
-            st.markdown('**'+cat+'**'); st.write(desc)
-    st.caption('Collection → overlay text, captions and visual descriptions → grounded codes → axial categories → four additional rule-based facets: visual focus, academic message, productivity signals and content presentation.')
-    st.header('02 · Do the model and reference labels agree?')
-    st.markdown('**160 training examples + 40 held-out test examples → TF-IDF (one- and two-word features) + logistic regression.** After evaluation, the model was retrained on all 200 reference labels to classify 107 additional records.')
-    a,b,c=st.columns(3); a.metric('Matching labels',int(h.Match.sum())); b.metric('Disagreements',int((~h.Match).sum())); c.metric('Macro F1',f"{float(read('classification_metrics.csv').loc[lambda x:x.iloc[:,0].eq('macro avg'),'f1-score'].iloc[0]):.1%}")
-    st.progress(float(h.Match.mean()),text=f'{int(h.Match.sum())} of {len(h)} predictions agree with the reference labels')
-    a,b=st.columns([1,1])
-    with a:
-        st.image(str(ROOT/'confusion_matrix.png'),caption='Rows = reference categories; columns = model predictions. Diagonal = agreement.')
-    with b:
-        st.markdown('**Where categories blur**')
-        st.write('Motivation and productivity can coexist: a video may display academic labor while urging viewers to work harder. This is a plausible interpretation of disagreements, not proof of what features caused them.')
-        st.markdown('**New predictions (107 records)**')
-        counts=pred['Predicted Category'].value_counts().reindex(CATS,fill_value=0)
-        for cat,n in counts.items():
-            st.caption(f'{cat} — {n}'); st.progress(float(n/len(pred)))
-    st.subheader('See the actual reference label and model prediction side by side')
-    opts=['Disagreements only','All 40 test posts','Matching labels only']
-    choice=st.radio('Comparison subset',opts,horizontal=True,key='poster_subset')
-    show=h if choice==opts[1] else h[h.Match.eq(choice==opts[2])]
-    compare=show[['Post ID','Reference Category','Predicted Category']].copy(); compare['Outcome']=show.Match.map({True:'Match',False:'Disagreement'})
-    st.dataframe(compare,hide_index=True,use_container_width=True)
-    pid=st.selectbox('Inspect an example',show['Post ID'].tolist(),index=show['Post ID'].tolist().index('ST81') if 'ST81' in show['Post ID'].tolist() else 0,key='poster_case')
-    r=show.loc[show['Post ID'].eq(pid)].iloc[0]
-    a,b=st.columns(2)
-    with a.container(border=True): st.caption('REFERENCE LABEL'); st.markdown('**'+r['Reference Category']+'**')
-    with b.container(border=True): st.caption('MODEL PREDICTION'); st.markdown('**'+r['Predicted Category']+'**')
-    st.markdown('**Recorded overlay:** '+str(r['Video Text'] or '(none recorded)'))
-    st.write(r['Short Visual Description'])
-    notes={'ST81':'The act of studying supports productivity; the phrase “lock in” supports motivation.','ST163':'The productivity tool and aesthetic workspace provide competing cues.','ST44':'Visible academic work and fear-based motivation coexist.','ST159':'Exam-related humor and visible study materials may suggest different categories.'}
-    if pid in notes: st.info(notes[pid])
-    st.download_button('Download all 40 comparisons',h.to_csv(index=False),'heldout_comparison.csv','text/csv',key='poster_download')
-    with st.expander('Inspect the 107 newly classified records'):
-        p=pred[['Post ID','Predicted Category','Prediction Confidence','Video Text']].copy(); p['Prediction Confidence']=pd.to_numeric(p['Prediction Confidence'],errors='coerce').map(lambda x:f'{x:.1%}')
-        st.dataframe(p,hide_index=True,use_container_width=True)
-        st.caption('Model probabilities are uncalibrated. These records have no reference label in this evaluation.')
-    st.header('03 · Two ways to discover StudyTok')
-    a,b=st.columns(2)
-    with a.container(border=True):
-        st.markdown('**Faceted browsing · explore by concept**'); st.write('Combine dimensions with AND across facets and OR within a facet.'); st.button('Open live faceted browser',on_click=lambda:st.session_state.update(mode='Browse'),key='poster_browse')
-    with b.container(border=True):
-        st.markdown('**BM25 · search by words**'); st.write('Rank descriptions by term frequency, rarity and document length.'); st.button('Open live BM25 search',on_click=lambda:st.session_state.update(mode='BM25 search'),key='poster_search')
+    h=read('heldout_predictions.csv'); h['Match']=h['Reference Category'].eq(h['Predicted Category']); pred=base[base['Browser Label Source'].eq('model')]; j,m=results()
+    st.title('Beyond the Hashtag')
+    st.caption('Organizing the culture of studying on TikTok | INFO 202 research presentation')
+    note('<b>Research question:</b> How can a faceted organizing system support discovery of StudyTok beyond hashtags, and what do the differences between human-reviewed labels and machine predictions reveal about the categories themselves?')
+    a,b,c,d=st.columns(4); a.metric('Collected records',len(base)); b.metric('Reference labels',base['Axial Category'].ne('').sum()); c.metric('New predictions',len(pred)); d.metric('Test agreement',f'{h.Match.mean():.1%}')
+    st.header('01. Why organize StudyTok differently?')
+    st.write('The same hashtag can describe a beautiful study desk, a long study session or a message about fear of failure. Hashtags group these resources together without consistently distinguishing what they communicate. This project creates an alternative way to explore the representation of academic work, rather than measuring how effectively students actually learn.')
+    st.write('The collection contains 307 records gathered through StudyTok, StudyWithMe, Productivity, StudyMotivation and StudentLife. The recorded overlay text, captions, hashtags and visual descriptions capture different aspects of the videos. Grounded coding groups recurring observations into focused codes and broader axial categories.')
+    st.table(pd.DataFrame({'Primary purpose':CATS,'Meaning':['Academic work becomes recognizable through notes, desks, stationery and study labor.','Productivity is displayed through time, achievements and disciplined routines.','Students are encouraged to act through aspiration, pressure or fear.']}))
+    st.write('Four additional facets describe visual focus, academic message, productivity signals and content presentation. The main purpose is a single category; the other facets let users explore different dimensions of the same resource. These additional facets use exploratory keyword rules, not the trained classifier.')
+    st.header('02. Can a model reproduce the reference classifications?')
+    note('<b>Method:</b> Supervised classification learns from labeled examples. I used a stratified split of 160 training records and 40 held-out test records. TF-IDF represents words and two-word phrases numerically, emphasizing distinctive terms. Logistic regression learns weights associated with the three categories and predicts the category with the highest estimated probability. After evaluation, the model was retrained on all 200 reference labels and applied to the remaining 107 records.')
+    a,b,c=st.columns(3); a.metric('Agreements',int(h.Match.sum())); b.metric('Disagreements',int((~h.Match).sum())); c.metric('Macro F1',f"{float(read('classification_metrics.csv').loc[lambda x:x.iloc[:,0].eq('macro avg'),'f1-score'].iloc[0]):.1%}")
+    st.write('Accuracy measures the proportion of test predictions that match the reference labels. Macro F1 averages the balance of precision and recall across the three categories equally. The 67.5% agreement is based on 40 held-out records, not on the 107 newly classified records.')
+    matrix=pd.crosstab(h['Reference Category'],h['Predicted Category']).reindex(index=CATS,columns=CATS,fill_value=0); matrix.index=[SHORT[x] for x in matrix.index]; matrix.columns=[SHORT[x] for x in matrix.columns]; st.table(matrix.style.apply(lambda row:['background-color: #ffffcc; font-weight:bold' if row.name==x else '' for x in row.index],axis=1)); st.caption('Confusion matrix: rows = reference labels; columns = predictions. Diagonal entries are agreements.')
+    st.write('Motivation was the strongest category (F1 76.9%), compared with visual recognition (58.8%) and productivity (58.3%). Six disagreements occurred between motivation and productivity. This suggests that these categories can overlap, although the experiment does not establish exactly which features caused each mistake.')
+    st.header('03. Where the model and the reference labels disagree')
+    st.write('The disagreements are a central finding. A video can visibly perform academic work while its text urges viewers to study. A model that assigns a single category must choose between these meanings. Lakoff’s account of fuzzy category boundaries helps explain why a disagreement can reveal ambiguity in the organizing system, rather than just a technical error.')
+    opts=['Disagreements only','All 40 test posts','Matching labels only']; choice=st.radio('Comparison subset',opts,horizontal=True,key='poster_subset'); show=h if choice==opts[1] else h[h.Match.eq(choice==opts[2])]
+    pid=st.selectbox('Choose a real test record',show['Post ID'].tolist(),index=show['Post ID'].tolist().index('ST81') if 'ST81' in show['Post ID'].tolist() else 0,key='poster_case_'+str(opts.index(choice))); r=show.loc[show['Post ID'].eq(pid)].iloc[0]
+    st.table(pd.DataFrame({'Reference classification':[r['Reference Category']],'Model prediction':[r['Predicted Category']]})); st.markdown('**Recorded overlay:** '+str(r['Video Text'] or '(none recorded)')); st.write(r['Short Visual Description']); notes={'ST81':'The student visibly performs study labor, but “lock in” can be read as encouragement. Both productivity and motivation are plausible.','ST163':'The productivity tool and aesthetic workspace provide competing cues.','ST44':'Visible academic work and fear-based motivation coexist.','ST159':'Exam humor and visible study materials may suggest different categories.'}
+    if pid in notes: note('<b>Interpretation:</b> '+notes[pid])
+    with st.expander('View all comparisons in this subset'):
+        st.dataframe(show[['Post ID','Reference Category','Predicted Category','Match']],hide_index=True,use_container_width=True)
+    st.download_button('Download all 40 comparisons',h.to_csv(index=False),'heldout_comparison.csv','text/csv')
+    st.header('04. Applying the model to 107 new records')
+    st.write('The model assigns one primary category to every previously unlabeled record. These predictions extend the organizing system but are not verified ground truth. The prediction probability indicates how strongly the model favors its selected category; it is not a calibrated guarantee of correctness.')
+    st.table(pred['Predicted Category'].value_counts().reindex(CATS,fill_value=0).rename('Predicted records').to_frame())
+    with st.expander('Inspect all 107 predictions'):
+        p=pred[['Post ID','Predicted Category','Prediction Confidence','Video Text']].copy(); p['Prediction Confidence']=pd.to_numeric(p['Prediction Confidence'],errors='coerce').map(lambda x:f'{x:.1%}'); st.dataframe(p,hide_index=True,use_container_width=True)
+    st.header('05. Two ways to discover the collection')
+    st.write('Faceted browsing supports exploration by selecting predefined dimensions. Selections are combined with OR within a facet and AND across facets. BM25 instead ranks recorded descriptions by term frequency, term rarity and document length. Search is useful for a specific query; browsing helps people discover concepts without knowing exact keywords.')
+    a,b=st.columns(2); a.button('Open faceted browser',on_click=lambda:st.session_state.update(mode='Browse')); b.button('Open BM25 search',on_click=lambda:st.session_state.update(mode='BM25 search'))
     if not m.empty:
-        a,b,c=st.columns(3); a.metric('Mean P@5',f"{m['Precision@5'].mean():.1%}"); b.metric('Mean P@10',f"{m['Precision@10'].mean():.1%}"); c.metric('Judged queries',len(m))
-        st.bar_chart(m.set_index('Query')[['Precision@5','Precision@10']]); st.caption('Six queries, ten judged results each; AI-assisted relevance judgments based on recorded descriptions.')
-    timer=base[base[facets[2]].eq('Duration')]; top=j[j.Query.eq('study timer')]; overlap=len(set(timer['Post ID'])&set(top['Post ID']))
-    st.write(f'**Study timer:** BM25 returned ten judged-relevant results; the Duration facet returned {len(timer)} records, with {overlap} overlapping the top ten. Facet matches are not independently judged, so this is not a precision comparison.')
-    st.header('04 · What the system reveals — and hides')
-    a,b=st.columns(2)
-    with a:
-        st.markdown('**Lakoff · fuzzy boundaries**'); st.write('One post can plausibly express multiple purposes. A single-label classifier forces a choice.')
-        st.markdown('**Hearst · faceted navigation**'); st.write('Multiple dimensions support exploration without needing exact keywords.')
-    with b:
-        st.markdown('**Glushko · purposeful organization**'); st.write('Resource descriptions are designed around the interactions the system supports.')
-        st.markdown('**Bowker & Star · classification is not neutral**'); st.write('Visible study labor is not evidence of learning quality; the taxonomy may obscure burnout or unequal access.')
-    st.caption('Limitations & provenance: the project author reports reviewing the 200 reference labels; the bundled evaluation uses the original label snapshot. Earlier coding and retrieval judgments received AI assistance. The four rule-based facets remain exploratory; mixed/unclear values are common. Two pairs of duplicate links are flagged. The model processes text, not raw video. If labels changed after evaluation, rerun the classifier.')
+        st.table(m[['Query','Precision@5','Precision@10']].style.format({'Precision@5':'{:.0%}','Precision@10':'{:.0%}'})); st.write(f'Across six queries, mean Precision@5 was {m["Precision@5"].mean():.1%} and mean Precision@10 was {m["Precision@10"].mean():.1%}. Precision is the proportion of the first K retrieved results judged relevant. Study timer retrieved ten relevant results; exam stress retrieved three. Concrete terminology may be easier to match than implicit emotional meaning.')
+    timer=base[base[facets[2]].eq('Duration')]; top=j[j.Query.eq('study timer')]; overlap=len(set(timer['Post ID'])&set(top['Post ID'])); st.write(f'The Duration facet returns {len(timer)} records, with {overlap} overlapping the top ten study timer results. The two approaches expose different records; facet results have not been independently judged, so this does not establish which is more accurate.')
+    st.header('06. What the organizing system reveals and hides')
+    st.markdown('**Glushko:** An organizing system intentionally describes resources to support particular interactions. This system supports exploring academic culture, not just retrieving posts by hashtag.\n\n**Hearst:** Facets support progressive exploration through multiple dimensions.\n\n**Lakoff:** Categories may overlap and have less typical members; classification disagreements illustrate that challenge.\n\n**Bowker & Star:** Classification is not neutral. Emphasizing visible study labor, duration and achievement may obscure burnout, unequal access and actual learning quality.')
+    note('<b>Conclusion:</b> The computational experiment is not simply about achieving higher accuracy. It demonstrates that organizing choices influence what becomes discoverable, and that ambiguous resources expose the limits of a single-label taxonomy.')
+    st.header('Limitations and provenance')
+    st.write('The author reports reviewing the 200 reference labels; the evaluation uses the bundled snapshot. If labels changed, rerun the classifier. Earlier coding and retrieval judgments received AI assistance; retrieval judgments use recorded descriptions rather than original-video inspection. Additional facets remain unvalidated keyword rules with frequent residual values. Four records share links in two pairs. This convenience collection is not representative of all StudyTok. Future work could validate facets, review duplicates, use multi-label classification and incorporate visual and audio features.')
