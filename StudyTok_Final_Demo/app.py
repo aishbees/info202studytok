@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 from search import BM25, FIELDS
 from research import render
+from poster import render_poster
 FACETS = ["Visual Focus (rule-based)", "Academic Message (rule-based)", "Productivity Signals (rule-based)", "Content Presentation (rule-based)"]
 ROOT=Path(__file__).resolve().parent
 st.set_page_config(page_title='StudyTok Explorer',layout='wide')
@@ -27,7 +28,7 @@ with st.sidebar:
             if k.startswith(('filter_','query','page_')): del st.session_state[k]
         st.rerun()
     st.caption('OR within a facet · AND across facets')
-    mode=st.radio('Discovery mode',['About the project','Browse','BM25 search','Collection insights','Classification results','Retrieval evaluation','Browsing vs. searching','Evaluation guide'])
+    mode=st.radio('Discovery mode',['Presentation overview','About the project','Browse','BM25 search','Collection insights','Classification results','Retrieval evaluation','Browsing vs. searching','Evaluation guide'],key='mode')
     filters={}
     st.caption('Filters apply to Browse, BM25 search and Collection insights only.')
     for col,label in [('Browser Category','Primary purpose'),('Post medium','Post medium'),('Browser Label Source','Category provenance')]:
@@ -37,6 +38,9 @@ with st.sidebar:
         for col in FACETS:
             df[col]=df[col].replace('','Unreviewed'); counts=df[col].value_counts(); filters[col]=st.multiselect(col,sorted(counts.index),format_func=lambda x,c=counts:f'{x} ({c[x]})',key='filter_'+col)
         st.caption('Keyword-based exploratory labels; mixed and unclear are not validated categories.')
+if mode=='Presentation overview':
+    render_poster(base,FACETS)
+    st.stop()
 if mode in ['About the project','Classification results','Retrieval evaluation','Browsing vs. searching']:
     render(mode,base,FACETS)
     st.stop()
@@ -83,4 +87,4 @@ for i,(_,r) in enumerate(view.iloc[(page-1)*12:page*12].iterrows()):
         if r['TikTok Link'].startswith(('https://www.tiktok.com/','https://tiktok.com/','https://vm.tiktok.com/')): st.link_button('Open original post',r['TikTok Link'])
         else: st.caption('Original link unavailable')
 st.download_button('Export matching posts',view.drop(columns=['Hashtags','Search text']).to_csv(index=False),'studytok_results.csv','text/csv')
-st.caption('Existing labels require provenance verification. Rule-based facets and model predictions are exploratory, not ground truth. Search indexes descriptive text only. Four records have duplicate links requiring review.')
+st.caption('The project author reports reviewing reference labels; evaluation uses the bundled label snapshot. Rule-based facets and model predictions are exploratory, not ground truth. Search indexes descriptive text only. Four records have duplicate links requiring review.')
