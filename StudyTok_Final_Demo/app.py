@@ -5,7 +5,7 @@ import streamlit as st
 from search import BM25, FIELDS
 from research import render
 from poster import render_poster
-from retro import style, titlebar
+from retro import style, titlebar, chart
 FACETS = ["Visual Focus (rule-based)", "Academic Message (rule-based)", "Productivity Signals (rule-based)", "Content Presentation (rule-based)"]
 ROOT=Path(__file__).resolve().parent
 st.set_page_config(page_title='StudyTok Explorer',layout='wide')
@@ -28,7 +28,7 @@ mode=st.session_state.mode
 with st.container(key='frontpage_menu'):
     menu_cols=st.columns([1.6,1,1,1,1.2,1.05,1.05,1.05,.7],gap='small')
     for col,target in zip(menu_cols,MODES):
-        col.button(MENU[target].replace('File · Overview','Overview'),key='menu_'+target,type='primary' if target==mode else 'secondary',use_container_width=True,on_click=lambda t=target:st.session_state.update(mode=t))
+        col.button(dict(zip(MODES,['▣ Overview','▤ Project','▦ Browse','⌕ Search','▥ Collection','▧ Classify','▨ Evaluate','⇄ Compare','? Help']))[target],key='menu_'+target,type='primary' if target==mode else 'secondary',use_container_width=True,on_click=lambda t=target:st.session_state.update(mode=t))
 st.html('<div class="retro-status"><b>View:</b> &nbsp; '+mode+' <span>307 records</span></div>')
 filters={}; tags=[]
 if mode in ['Browse','BM25 search','Collection insights']:
@@ -59,9 +59,12 @@ for col,sel in filters.items():
 if tags: view=view[view.Hashtags.map(lambda x:bool(set(x)&set(tags)))]
 if mode=='Collection insights':
     st.subheader('Category distributions'); st.caption(f'{len(view)} matching posts; counts describe this collection, not all of TikTok.')
-    st.bar_chart(view['Browser Category'].value_counts()); st.dataframe(pd.crosstab(view['Browser Category'],view['Browser Label Source']))
-    for col in FACETS:
-        st.write(col); st.bar_chart(view[col].value_counts())
+    chart('Primary purpose',view['Browser Category'].value_counts()); st.dataframe(pd.crosstab(view['Browser Category'],view['Browser Label Source']))
+    st.caption('Gray bars identify residual labels, not evidence of absence.')
+    for i in range(0,len(FACETS),2):
+        columns=st.columns(2)
+        for pane,col in zip(columns,FACETS[i:i+2]):
+            with pane: chart(col,view[col].value_counts())
     st.stop()
 if mode=='Evaluation guide':
     st.subheader('Evaluate ranked retrieval')

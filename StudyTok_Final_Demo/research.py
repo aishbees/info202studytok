@@ -1,6 +1,7 @@
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+from retro import chart, readable_table
 ROOT=Path(__file__).resolve().parent
 CATS=['Making Studying Visually Recognizable','Performing Productivity','Motivating Academic Action']
 SHORT=dict(zip(CATS,['Visual recognition','Productivity','Motivation']))
@@ -50,7 +51,10 @@ def render(mode,base,facets):
         if m.empty: st.warning('No fully judged queries.'); return
         a,b,c=st.columns(3); a.metric('Mean P@5',f"{m['Precision@5'].mean():.1%}"); b.metric('Mean P@10',f"{m['Precision@10'].mean():.1%}"); c.metric('Mean pool AP@10',f"{m['Pool AP@10'].mean():.1%}")
         st.caption('AI-assisted binary judgments based on recorded text, captions and descriptions. Pool AP@10 is conditional on the retrieved ten, not full-corpus MAP.')
-        st.bar_chart(m.set_index('Query')[['Precision@5','Precision@10']]); st.dataframe(m,hide_index=True,use_container_width=True)
+        a,b=st.columns(2)
+        with a: chart('Precision@5',m.set_index('Query')['Precision@5']*100,percent=True)
+        with b: chart('Precision@10',m.set_index('Query')['Precision@10']*100,percent=True)
+        readable_table(m.assign(**{c:m[c].map(lambda v:f'{v:.1%}') for c in ['Precision@5','Precision@10','Pool AP@10']}))
         q=st.selectbox('Inspect a query',j.Query.unique()); g=j[j.Query.eq(q)].sort_values('Rank'); st.dataframe(g[['Rank','Post ID','BM25 score','Relevant (0/1)','Video Text','Short Visual Description']],hide_index=True,use_container_width=True)
         st.download_button('Download relevance judgments',j.to_csv(index=False),'relevance_judgments.csv','text/csv')
     elif mode=='Browsing vs. searching':
@@ -59,11 +63,11 @@ def render(mode,base,facets):
         table=[]
         for q,col,val in cases:
             g=j[j.Query.eq(q)]; f=base[base[col].eq(val)]; p=m[m.Query.eq(q)]; table.append({'Query':q,'Facet value':val,'BM25 P@10':float(p['Precision@10'].iloc[0]) if len(p) else None,'Facet matches':len(f),'Overlap with top 10':len(set(g['Post ID'])&set(f['Post ID']))})
-        st.dataframe(pd.DataFrame(table),hide_index=True,use_container_width=True); st.caption('Facet counts and overlap are not precision. Filters are not equivalent to query intent (especially fear of failure vs. academic pressure).')
+        readable_table(pd.DataFrame(table)); st.caption('Facet counts and overlap are not precision. Filters are not equivalent to query intent (especially fear of failure vs. academic pressure).')
         q=st.selectbox('Compare information needs',[x[0] for x in cases]); _,col,val=next(x for x in cases if x[0]==q); g=j[j.Query.eq(q)].sort_values('Rank'); f=base[base[col].eq(val)]; a,b=st.columns(2)
         with a:
-            st.markdown('**Ranked search — top 10**'); st.dataframe(g[['Rank','Post ID','Relevant (0/1)','Video Text']],hide_index=True,use_container_width=True)
+            st.markdown('**Ranked search — top 10**'); readable_table(g[['Rank','Post ID','Relevant (0/1)','Video Text']])
         with b:
-            st.markdown('**Facet — '+val+'**'); st.dataframe(f[['Post ID','Video Text','Short Visual Description']],hide_index=True,use_container_width=True)
+            st.markdown('**Facet — '+val+'**'); readable_table(f[['Post ID','Video Text']])
         ids=list(dict.fromkeys(list(g['Post ID'])+list(f['Post ID']))); pid=st.selectbox('Inspect a result',ids); post_detail(base,pid)
         st.info('Compare what appears in one result set but not the other. The facet results have not been independently judged, so this is a discovery comparison, not a comparative precision test.')

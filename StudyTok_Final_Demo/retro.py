@@ -4,8 +4,8 @@ def style():
     st.html('''<style>
     :root {color-scheme:light;}
     .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"] {background:#d4d0c8!important;color:#111!important;}
-    [data-testid="stHeader"] {background:#d4d0c8!important;height:0;}
-    .block-container {max-width:1080px;padding:0 24px 26px!important;margin:16px auto!important;background:#fff!important;border:2px solid;border-color:#fff #808080 #808080 #fff;box-shadow:1px 1px 0 #404040;}
+    [data-testid="stHeader"] {background:#d4d0c8!important;}
+    .block-container {max-width:1080px;padding:10px 24px 26px!important;margin:76px auto 24px!important;background:#fff!important;border:2px solid;border-color:#fff #808080 #808080 #fff;box-shadow:1px 1px 0 #404040;}
     .stApp p,.stApp label,.stApp li,.stApp button,.stApp input,.stApp [data-baseweb="select"],.stApp [data-testid="stMetricLabel"] {font-family:Tahoma,"Microsoft Sans Serif",Arial,sans-serif!important;color:#111;}
     .stMarkdown p,.stMarkdown li {font-size:13px!important;line-height:1.48!important;}
     .stApp h1,.stApp h2,.stApp h3,.stApp h4 {font-family:Georgia,"Times New Roman",serif!important;color:#111!important;letter-spacing:0!important;}
@@ -26,7 +26,7 @@ def style():
     .retro-title span {color:#fff!important;}
     .retro-title .controls {display:flex;gap:3px;}
     .retro-title .controls b {display:inline-block;color:#111;background:#d4d0c8;border:1px solid;border-color:white #444 #444 white;width:17px;height:17px;text-align:center;line-height:14px;font-size:12px;}
-    .st-key-frontpage_menu {background:#d4d0c8!important;margin:-8px -24px 0!important;padding:4px 9px!important;border-bottom:1px solid #808080;}
+    .st-key-frontpage_menu {background:#d4d0c8!important;margin:0 -24px 0!important;padding:4px 9px!important;border-bottom:1px solid #808080;}
     .st-key-frontpage_menu [data-testid="stHorizontalBlock"] {gap:2px!important;flex-wrap:wrap!important;}
     .st-key-frontpage_menu button {min-height:25px!important;padding:2px 3px!important;border:1px solid transparent!important;background:transparent!important;white-space:nowrap;}
     .st-key-frontpage_menu button p {font-size:13px!important;line-height:1.25!important;}
@@ -42,7 +42,30 @@ def style():
     .stApp table {font-size:12px!important;line-height:1.4!important;}
     .stApp table th,.stApp table td {padding:6px 8px!important;}
     .stApp [data-testid="stMarkdownContainer"] p {margin-bottom:0.5em!important;}
-    @media(max-width:700px){.block-container{margin:8px auto!important;padding:0 14px 24px!important;}.retro-title,.st-key-frontpage_menu{margin-left:-14px!important;margin-right:-14px!important;}.stApp h1{font-size:25px!important;}.st-key-frontpage_menu [data-testid="stColumn"]{min-width:80px!important;}}
+    @media(max-width:700px){.block-container{margin:76px auto 12px!important;padding:8px 14px 24px!important;}.retro-title,.st-key-frontpage_menu{margin-left:-14px!important;margin-right:-14px!important;}.stApp h1{font-size:25px!important;}.st-key-frontpage_menu [data-testid="stColumn"]{min-width:80px!important;}}
+    
+    .stApp h1,.stApp h2,.stApp h3 {scroll-margin-top:85px;}
+    .retro-title {margin:0!important;min-height:26px!important;overflow:visible!important;}
+    .st-key-frontpage_menu {margin:0!important;padding:5px 3px!important;}
+    .st-key-frontpage_menu button {white-space:normal!important;min-height:42px!important;}
+    .retro-status {margin-top:0!important;background:#e8e5dc;}
+    [data-testid="stMetric"] {background:#fffbdc!important;}
+    .retro-note {background:#e9eef8!important;}
+    [data-baseweb="tag"] {background:#dce5f4!important;color:#000080!important;border:1px solid #9aaac2!important;border-radius:0!important;}
+    [data-baseweb="tag"] span {color:#000080!important;}
+    .retro-chart {border:1px solid #a39e91;background:#faf9f4;padding:8px 10px;margin:0 0 8px;font:12px/1.3 Tahoma,Arial,sans-serif;}
+    .retro-chart-row {display:grid;grid-template-columns:minmax(110px, 40%) minmax(40px,1fr) 42px;gap:7px;align-items:center;margin:4px 0;}
+    .retro-chart-label {overflow-wrap:anywhere;}
+    .retro-track {height:12px;background:#e3e0d7;border:1px inset #ddd;}
+    .retro-bar {height:100%;background:#315d9b;}
+    .retro-chart-row.residual .retro-bar {background:#a69f89;}
+    .retro-chart-value {text-align:right;font-variant-numeric:tabular-nums;}
+    .retro-chart-title {font-weight:bold;color:#000080;margin-bottom:6px;}
+    .retro-icon {display:inline-block;vertical-align:middle;margin-right:5px;image-rendering:pixelated;}
+    .retro-table {border-collapse:collapse;width:100%;table-layout:fixed;font:12px/1.4 Tahoma,Arial,sans-serif;}
+    .retro-table th {background:#e4e6ef;text-align:left;color:#000080;}
+    .retro-table td,.retro-table th {border:1px solid #b6b2a8;padding:5px 7px;overflow-wrap:anywhere;white-space:normal;vertical-align:top;}
+    .retro-table tr:nth-child(even) td {background:#faf9f1;}
     </style>''')
 
 def titlebar():
@@ -50,3 +73,16 @@ def titlebar():
 
 def note(text):
     st.html('<div class="retro-note">'+text+'</div>')
+
+from html import escape
+
+def chart(title, counts, percent=False):
+    items=list(counts.items()); maximum=100 if percent else max([float(v) for _,v in items]+[1]); rows=[]
+    for k,v in items:
+        val=float(v); residual=any(x in str(k).lower() for x in ('unclear','mixed','other','unreviewed'))
+        label=f'{val:.0f}%' if percent else f'{val:g}'
+        rows.append(f'<div class="retro-chart-row {"residual" if residual else ""}"><div class="retro-chart-label">{escape(str(k))}</div><div class="retro-track"><div class="retro-bar" style="width:{100*val/maximum:.3f}%"></div></div><div class="retro-chart-value">{label}</div></div>')
+    st.html('<div class="retro-chart"><div class="retro-chart-title">'+escape(title)+'</div>'+''.join(rows)+'</div>')
+
+def readable_table(frame):
+    st.html(frame.to_html(index=False,escape=True,classes='retro-table',border=0))
